@@ -11,7 +11,8 @@ import json, os, sys, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
 
 OUT = os.environ.get("FORECAST_OUT", "forecast.json")
-PAST_DAYS, FORECAST_DAYS = 1, 3          # 4 days of hours in total (map layers)
+PAST_DAYS, FORECAST_DAYS = 1, 14         # hourly map data: yesterday + 14 days (so every day on the weather bar moves the map)
+SEA_DAYS = 8                             # Open-Meteo marine data only reaches 8 days; later hours repeat the last sea temperature
 CENTRE = (-36.68, 175.12)                # one point in the middle of the Gulf for the 14-day weather bar
 BAR_DAYS, MARINE_DAYS = 14, 8            # Open-Meteo: weather to 16 days, marine to 8 days
 KEY = os.environ.get("OPEN_METEO_KEY")   # set once you are on a commercial plan
@@ -65,14 +66,20 @@ def daily(pts_w, pts_m):
 
 def build(w, s):
     t = w[0]["hourly"]["time"]
-    for d in w + s:
+    for d in w:
         assert d["hourly"]["time"] == t, "hours do not line up"
         for k, v in d["hourly"].items():
             if k != "time": assert len(v) == len(t) and None not in v, f"gaps in {k}"
+    for d in s:
+        st = d["hourly"]["time"]
+        assert st == t[:len(st)], "sea hours do not line up"
+        v = d["hourly"]["sea_surface_temperature"]
+        assert len(v) == len(st) and None not in v, "gaps in sea temperature"
     assert w[0]["hourly_units"]["wind_speed_10m"] == "kn"
     g = {}                                   # average sea points that came back at the same spot
     for d in s: g.setdefault((round(d["latitude"], 3), round(d["longitude"], 3)), []).append(d["hourly"]["sea_surface_temperature"])
     sea = [[lo, la, [round(sum(c) / len(c), 2) for c in zip(*v)]] for (la, lo), v in g.items()]
+    for p in sea: p[2] += [p[2][-1]] * (len(t) - len(p[2]))   # repeat the last known value past the marine range
     wind = [[round(d["longitude"], 3), round(d["latitude"], 3), d["hourly"]["wind_speed_10m"], d["hourly"]["wind_direction_10m"]] for d in w]
     sv = [x for p in wind for x in p[2]]; tv = [x for p in sea for x in p[2]]
     assert 0 <= min(sv) and max(sv) < 120 and 0 < min(tv) and max(tv) < 35, "values look wrong"
@@ -85,7 +92,7 @@ if __name__ == "__main__":
     else:
         host = "customer-" if KEY else ""
         w = call(f"https://{host}api.open-meteo.com", "forecast", WIND_PTS, "wind_speed_10m,wind_direction_10m", {"wind_speed_unit": "kn"})
-        s = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "sea_surface_temperature", {"cell_selection": "sea"})
+        s = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "sea_surface_temperature", {"cell_selection": "sea", "forecast_days": SEA_DAYS})
     fc = build(w, s)
     if not (len(sys.argv) == 4 and sys.argv[1] == "--from-files"):
         try:   # the weather bar is optional: if this part fails the map layers still update
