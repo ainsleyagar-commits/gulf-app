@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Fetch Hauraki Gulf wind + sea temperature from Open-Meteo and write forecast.json.
+
+Run hourly (cron / GitHub Actions / Cloudflare cron). Uses only the Python standard library.
+  python3 fetch_forecast.py                 -> writes forecast.json
+  OPEN_METEO_KEY=xxxx python3 ...           -> uses the paid (commercial) endpoint
+  python3 fetch_forecast.py --from-files wind.json sea.json   -> offline test using saved API replies
+The previous forecast.json is kept if anything fails or looks wrong.
+"""
+import json, os, sys, time, urllib.request, urllib.parse
+from datetime import datetime, timezone
+
+OUT = os.environ.get("FORECAST_OUT", "forecast.json")
+PAST_DAYS, FORECAST_DAYS = 1, 3          # 4 days of hours in total (map layers)
+CENTRE = (-36.68, 175.12)                # one point in the middle of the Gulf for the 14-day weather bar
+BAR_DAYS, MARINE_DAYS = 14, 8            # Open-Meteo: weather to 16 days, marine to 8 days
+KEY = os.environ.get("OPEN_METEO_KEY")   # set once you are on a commercial plan
+WIND_PTS = [(-36.239017,174.9675),(-36.239017,175.20157),(-36.449913,174.94778),(-36.449913,175.30026),
+ (-36.52021,175.52942),(-36.59051,174.93456),(-36.66081,175.16383),(-36.66081,175.39973),
+ (-36.731106,174.92126),(-36.731106,175.27559),(-36.801407,174.9146),(-36.871704,175.02632),
+ (-36.871704,175.26317),(-36.942005,175.25693),(-37.0826,175.36328),(-36.379612,174.83704)]
+SEA_PTS = [(-36.208336,174.95836),(-36.208336,175.20836),(-36.458336,174.95836),(-36.458336,175.20836),
+ (-36.458336,175.54167),(-36.625,174.95836),(-36.625,175.12502),(-36.625,175.37502),(-36.708336,174.95836),
+ (-36.708336,175.20836),(-36.708336,174.87502),(-36.791668,175.20836),(-36.791668,175.29167),
+ (-37.041668,175.45836),(-36.375,174.87502)]
+
+def call(base, path, pts, hourly, extra):
+    q = {"latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
+         "hourly": hourly, "timezone": "GMT", "past_days": PAST_DAYS, "forecast_days": FORECAST_DAYS, **extra}
+    if not hourly: del q["hourly"]
+    if KEY: q["apikey"] = KEY
+    url = f"{base}/v1/{path}?{urllib.parse.urlencode(q)}"
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r: j = json.load(r)
+            return j if isinstance(j, list) else [j]   # a single point comes back as a bare object
+        except Exception as e:
+            print("retry", attempt, e, file=sys.stderr); time.sleep(2 ** attempt * 3)
+    raise SystemExit("Open-Meteo unreachable; keeping the old forecast file")
+
+def daily(pts_w, pts_m):
+    """One row per NZ day for the weather bar. Marine fields are None after day 8."""
+    f = pts_w[0]; m = pts_m[0] if pts_m else None
+    d, h = f["daily"], f["hourly"]
+    off = f["utc_offset_seconds"]; sign = "+" if off >= 0 else "-"
+    tz = f"{sign}{abs(off)//3600:02d}:{abs(off)%3600//60:02d}"
+    pres = {}
+    for t, v in zip(h["time"], h["pressure_msl"]):
+        if v is not None: pres.setdefault(t[:10], []).append(v)
+    md = {t: i for i, t in enumerate(m["daily"]["time"])} if m else {}
+    def pick(src, key, i):
+        v = src["daily"][key][i] if src else None
+        return None if v is None else round(v, 1)
+    rows = []
+    for i, day in enumerate(d["time"]):
+        j = md.get(day)
+        pv = pres.get(day)
+        rows.append({"date": day, "wmax": round(d["wind_speed_10m_max"][i], 1), "gust": round(d["wind_gusts_10m_max"][i], 1),
+                     "wdir": round(d["wind_direction_10m_dominant"][i]), "rain": round(d["precipitation_sum"][i], 1),
+                     "prob": d["precipitation_probability_max"][i], "tmax": round(d["temperature_2m_max"][i], 1),
+                     "tmin": round(d["temperature_2m_min"][i], 1), "pres": round(sum(pv) / len(pv)) if pv else None,
+                     "wave": pick(m, "wave_height_max", j) if j is not None else None,
+                     "period": pick(m, "wave_period_max", j) if j is not None else None})
+    return tz, rows
+
+def build(w, s):
+    t = w[0]["hourly"]["time"]
+    for d in w + s:
+        assert d["hourly"]["time"] == t, "hours do not line up"
+        for k, v in d["hourly"].items():
+            if k != "time": assert len(v) == len(t) and None not in v, f"gaps in {k}"
+    assert w[0]["hourly_units"]["wind_speed_10m"] == "kn"
+    g = {}                                   # average sea points that came back at the same spot
+    for d in s: g.setdefault((round(d["latitude"], 3), round(d["longitude"], 3)), []).append(d["hourly"]["sea_surface_temperature"])
+    sea = [[lo, la, [round(sum(c) / len(c), 2) for c in zip(*v)]] for (la, lo), v in g.items()]
+    wind = [[round(d["longitude"], 3), round(d["latitude"], 3), d["hourly"]["wind_speed_10m"], d["hourly"]["wind_direction_10m"]] for d in w]
+    sv = [x for p in wind for x in p[2]]; tv = [x for p in sea for x in p[2]]
+    assert 0 <= min(sv) and max(sv) < 120 and 0 < min(tv) and max(tv) < 35, "values look wrong"
+    return {"start": t[0] + ":00Z", "n": len(t), "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "wind": wind, "sea": sea}
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--from-files":
+        w, s = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
+    else:
+        host = "customer-" if KEY else ""
+        w = call(f"https://{host}api.open-meteo.com", "forecast", WIND_PTS, "wind_speed_10m,wind_direction_10m", {"wind_speed_unit": "kn"})
+        s = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "sea_surface_temperature", {"cell_selection": "sea"})
+    fc = build(w, s)
+    if not (len(sys.argv) == 4 and sys.argv[1] == "--from-files"):
+        try:   # the weather bar is optional: if this part fails the map layers still update
+            wx = call(f"https://{host}api.open-meteo.com", "forecast", [CENTRE], "pressure_msl", {"wind_speed_unit": "kn", "timezone": "Pacific/Auckland",
+                  "daily": "wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min"} | {"forecast_days": BAR_DAYS, "past_days": 0})
+            mr = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "", {"timezone": "Pacific/Auckland", "daily": "wave_height_max,wave_period_max",
+                  "cell_selection": "sea"} | {"forecast_days": MARINE_DAYS, "past_days": 0})
+            fc["dailyTz"], fc["daily"] = daily(wx, mr)
+        except BaseException as e:
+            print("weather bar skipped:", e, file=sys.stderr)
+    tmp = OUT + ".tmp"; json.dump(fc, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, OUT)
+    print("wrote", OUT, fc["n"], "hours,", len(fc["wind"]), "wind pts,", len(fc["sea"]), "sea pts")
