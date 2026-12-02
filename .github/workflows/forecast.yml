@@ -11,7 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
       - name: Fetch forecast from Open-Meteo
         env:
           OPEN_METEO_KEY: ${{ secrets.OPEN_METEO_KEY }}
@@ -21,4 +22,7 @@ jobs:
           git config user.name "forecast-bot"
           git config user.email "forecast-bot@users.noreply.github.com"
           git add forecast.json
-          git diff --staged --quiet || (
+          if ! git diff --staged --quiet; then
+            git commit -m "Update forecast"
+            git push
+          fi
