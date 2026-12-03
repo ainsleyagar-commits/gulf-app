@@ -11,9 +11,9 @@ h1{font-size:20px;margin:0}
 .warn{background:var(--warn);color:var(--warnfg);padding:8px 12px;border-radius:6px;font-weight:700}
 .map{position:relative}
 canvas{display:block;width:100%;aspect-ratio:4/5;border-radius:8px;touch-action:none;background:var(--sea)}
-#info.pop{background:color-mix(in srgb,var(--panel) 50%,transparent);position:absolute;left:8px;top:8px;width:fit-content;max-width:calc(100% - 64px);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:12px;line-height:1.2;padding:5px 6px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+#info.pop{background:color-mix(in srgb,var(--panel) 50%,transparent);position:absolute;left:8px;top:8px;border-radius:16px;width:fit-content;max-width:calc(100% - 78px);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:19px;line-height:1.25;padding:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
 .pop:empty{display:none}
-.chip{border-radius:10px;padding:3px 8px;font-weight:700;white-space:nowrap}
+.chip{border-radius:14px;padding:8px 14px;font-weight:700;white-space:nowrap}
 .chip.cur{background:#e8f6fa;color:#073642;font-weight:600}
 .pop:empty{display:none}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
@@ -45,19 +45,19 @@ canvas{height:100%;aspect-ratio:auto}
 button{font-size:16px!important;min-height:46px!important;padding:8px 18px!important}.zoom button{min-width:46px!important;min-height:46px!important;font-size:22px!important;padding:0!important}.ub{min-width:66px!important;min-height:38px!important;font-size:16px!important;padding:4px 10px!important}.day{min-height:0!important}
 </style>
 <main>
-<h1>Hauraki Gulf current demo</h1>
-<div class="warn">NOT FOR NAVIGATION. Currents and sample places are fake. Wind and water temperature are a saved forecast for 1–3 Dec 2026 and do not update.</div>
-<div class="map"><canvas id="c" aria-label="Relief map with forecast wind and water temperature, and made-up currents"></canvas>
+<h1>Hauraki Gulf wind demo</h1>
+<div class="warn">NOT FOR NAVIGATION. Sample places are fake and current data is not included yet. Wind and water temperature are a saved forecast for 1–3 Dec 2026 and do not update.</div>
+<div class="map"><canvas id="c" aria-label="Relief map with forecast wind and water temperature, and wind lines"></canvas>
 <div class="panel pop" id="info" aria-live="polite"></div>
 <div class="att">Open-Meteo · Earth Science NZ</div><div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home" aria-label="Reset map">⟲</button></div></div>
 <small>Tap the water or a marker for the forecast. Drag to move the map.</small>
-<div id="curkey"><small>White lines are made-up current. Longer, brighter lines are stronger.</small></div>
+<div id="curkey"><small>White lines show wind direction and speed. Longer, brighter lines are stronger.</small></div>
 <div id="windkey"><small>Forecast wind speed (knots). Arrows point where the wind is blowing to.</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(30, 90, 255) 58%,#2d657e) 11.8%,color-mix(in srgb,rgb(0, 210, 255) 58%,#2d657e) 23.5%,color-mix(in srgb,rgb(0, 200, 90) 58%,#2d657e) 35.3%,color-mix(in srgb,rgb(180, 230, 0) 58%,#2d657e) 47.1%,color-mix(in srgb,rgb(255, 225, 0) 58%,#2d657e) 58.8%,color-mix(in srgb,rgb(255, 125, 0) 58%,#2d657e) 73.5%,color-mix(in srgb,rgb(230, 20, 30) 58%,#2d657e) 88.2%)"></div><div class="ticks"><span style="left:11.8%" data-v="4">4</span><span style="left:23.5%" data-v="8">8</span><span style="left:35.3%" data-v="12">12</span><span style="left:47.1%" data-v="16">16</span><span style="left:58.8%" data-v="20">20</span><span style="left:73.5%" data-v="25">25</span><span style="left:88.2%" data-v="30">30</span></div></div><button class="ub" id="uw" aria-label="Wind units">kt</button></div></div>
 <div id="tempkey" hidden><small>Forecast sea surface temperature (°C)</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(35, 100, 245) 74%,#2d657e) 3.7%,color-mix(in srgb,rgb(120, 200, 255) 74%,#2d657e) 22.2%,color-mix(in srgb,rgb(255, 245, 80) 74%,#2d657e) 44.4%,color-mix(in srgb,rgb(255, 190, 0) 74%,#2d657e) 59.3%,color-mix(in srgb,rgb(235, 105, 0) 74%,#2d657e) 77.8%,color-mix(in srgb,rgb(130, 45, 0) 74%,#2d657e) 96.3%)"></div><div class="ticks"><span style="left:3.7%" data-v="17">17</span><span style="left:22.2%" data-v="18">18</span><span style="left:40.7%" data-v="19">19</span><span style="left:59.3%" data-v="20">20</span><span style="left:77.8%" data-v="21">21</span><span style="left:96.3%" data-v="22">22</span></div></div><button class="ub" id="ut" aria-label="Temperature units">°C</button></div></div>
 <div class="panel"><strong id="when"></strong>
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
 <div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div class="wxnote" id="wxnote"></div></div>
-<div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="bc" aria-pressed="true">Current lines: on</button><button id="bp" aria-pressed="true">Sample places</button></div>
+<div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="bc" aria-pressed="false">Current lines</button><button id="bp" aria-pressed="true">Sample places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
 <small>Map data: <a href="https://zenodo.org/records/15887269">Hauraki Gulf BathyTopo Digital Elevation Model</a>, Earth Science New Zealand, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed: reduced to 100 m, reprojected, coloured, shaded and contour lines added. Not to be used for navigation. Contours are visual only. Place names are positioned roughly.</small>
 </main>
@@ -77,6 +77,7 @@ function isLand(x,y){const i=Math.floor((x-MAP.w)/MAP.dlo),j=Math.floor((MAP.n-y
 const layer=im=>g.drawImage(im,sx(MAP.w),sy(MAP.n),MAP.nx*MAP.dlo*k*S,MAP.ny*MAP.dla*S);
 /* keep the view inside the mapped area */
 function clamp(){const hw=W/2/S/k,hh=H/2/S,fit=(c,lo,hi)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,c));v.x=fit(v.x,MAP.w+hw,MAP.w+MAP.nx*MAP.dlo-hw);v.y=fit(v.y,MAP.n-MAP.ny*MAP.dla+hh,MAP.n-hh)}
+function wv(l,a){const w=wnd(l,a),r=(w.dir+180)*Math.PI/180,q=w.kt/12;return[Math.sin(r)*q,Math.cos(r)*q]}
 function cur(l,a){let u=0,n=0,w=0;for(const f of flow){const d=((l-f[0])*k)**2+(a-f[1])**2,q=1/(d+.002)**2,r=f[2]*Math.PI/180,s=Math.cos(2*Math.PI*(T-d*3)/12.42);u+=q*f[3]*s*Math.sin(r);n+=q*f[3]*s*Math.cos(r);w+=q}return[u/w,n/w]}
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function spawn(p={}){for(let i=0;i<20;i++){const[l,a]=inv(Math.random()*W,Math.random()*H);if(!isLand(l,a)){p.l=l;p.a=a;p.age=Math.random()*250;p.tr=[];return p}}p.age=0;p.tr=[];p.l=v.x;p.a=v.y;return p}
@@ -100,15 +101,10 @@ function shade(){const c=6,nx=Math.ceil(W/c),ny=Math.ceil(H/c);if(sh.width!=nx||
 for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const q=inv((i+.5)*c,(j+.5)*c);sg.fillStyle=wind?wcol(wnd(...q).kt):wcol(temp(...q),TS);sg.fillRect(i,j,1,1)}
 g.save();g.globalAlpha=wind?.58:.74;g.imageSmoothingEnabled=true;g.drawImage(sh,0,0,nx*c,ny*c);g.restore()}
 function draw(){clamp();g.fillStyle=css('--sea');g.fillRect(0,0,W,H);if(!mask)return;layer(seaImg);g.lineCap='round';if(wind||heat)shade();g.lineWidth=1.4;
-if(flowOn)for(const p of parts){const[u,n]=cur(p.l,p.a),s=Math.hypot(u,n),m=.3*dt/S;p.tr.push([p.l,p.a]);if(p.tr.length>40)p.tr.shift();p.l+=u*m/k;p.a+=n*m;if((p.age+=dt)>320||isLand(p.l,p.a)){spawn(p);continue}
-g.strokeStyle=`rgba(255,255,255,${Math.min(1,.35+s*.55)})`;g.lineWidth=1+Math.min(s,2)*.7;g.beginPath();p.tr.forEach((q,i)=>g[i?'lineTo':'moveTo'](sx(q[0]),sy(q[1])));g.lineTo(sx(p.l),sy(p.a));g.stroke()}
+if(wind)for(const p of parts){const[u,n]=wv(p.l,p.a),s=Math.hypot(u,n),m=.3*dt/S;p.tr.push([p.l,p.a]);if(p.tr.length>26)p.tr.shift();p.l+=u*m/k;p.a+=n*m;if((p.age+=dt)>320||isLand(p.l,p.a)){spawn(p);continue}
+g.strokeStyle=`rgba(255,255,255,${Math.min(.9,.25+s*.4)})`;g.lineWidth=1+Math.min(s,2)*.7;g.beginPath();p.tr.forEach((q,i)=>g[i?'lineTo':'moveTo'](sx(q[0]),sy(q[1])));g.lineTo(sx(p.l),sy(p.a));g.stroke()}
 layer(landImg);
-if(wind){/* arrows sit on a fixed map grid, so they move and zoom with the map */
-let d=.03;while(d*S<48)d*=2;const dl=d/k,l0=Math.floor((v.x-W/2/S/k)/dl)*dl,a0=Math.ceil((v.y+H/2/S)/d)*d;
-for(let i=0;;i++){const l=l0+i*dl,x=sx(l);if(x>W+20)break;for(let j=0;;j++){const a=a0-j*d,y=sy(a);if(y>H+20)break;if(isLand(l,a))continue;const w=wnd(l,a),r=(w.dir+180)*Math.PI/180,len=12+Math.min(w.kt,30)*.34;
-g.save();g.translate(x,y);g.rotate(r);g.lineCap='round';g.lineJoin='round';
-for(const[c,lw]of[['rgba(5,22,32,.85)',4.6],['#fff',2]]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.moveTo(0,len/2);g.lineTo(0,-len/2);g.moveTo(-4.2,-len/2+5.2);g.lineTo(0,-len/2);g.lineTo(4.2,-len/2+5.2);g.stroke()}
-g.restore()}}}
+
 
 g.font='600 11px system-ui';g.textAlign='center';g.textBaseline='middle';
 const boxes=[];for(const[l,a,t]of names){const x=sx(l),y=sy(a),hw=g.measureText(t).width/2+3;if(boxes.some(b=>Math.abs(b[0]-x)<b[2]+hw&&Math.abs(b[1]-y)<15))continue;boxes.push([x,y,hw]);g.lineWidth=3;g.strokeStyle='#08202b';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
@@ -121,7 +117,7 @@ function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;
 $('when').textContent=d.toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(stale?'. OLD FORECAST: this snapshot has run out.':Math.abs(off)<.25?' (now)':off<0?' (earlier)':' (+'+off.toFixed(0)+' h)');$('t').value=T;
 if(!pick)return;if(pick.name){$('info').textContent=pick.name+': made-up marker. Real ActiveCaptain details would go here once access is approved.';return}
 const[u,n]=cur(pick.l,pick.a),w=wnd(pick.l,pick.a),s=Math.hypot(u,n),to=(Math.atan2(u,n)*180/Math.PI+360)%360,from=w.dir;
-$('info').innerHTML=`<span class="chip" style="background:${wcol(w.kt)};color:#041016">Wind ${fw(w.kt)} ${UW[uw][0]} ${pt(from)}</span><span class="chip" style="background:${wcol(temp(pick.l,pick.a),TS)};color:#041016">Sea ${ft(temp(pick.l,pick.a)).toFixed(1)}°${ut?"F":"C"}</span><span class="chip cur">Fake current ${(s*UW[uw][1]).toFixed(1)} ${UW[uw][0]} ${pt(to)}</span>`}
+$('info').innerHTML=`<span class="chip" style="background:${wcol(w.kt)};color:#041016">Wind ${fw(w.kt)} ${UW[uw][0]} ${pt(from)}</span><span class="chip" style="background:${wcol(temp(pick.l,pick.a),TS)};color:#041016">Sea ${ft(temp(pick.l,pick.a)).toFixed(1)}°${ut?"F":"C"}</span>`}
 let down,moved;
 const ptr=new Map();let pd=0;
 function zoomTo(z,mx,my){const[l,a]=inv(mx,my);v.z=Math.max(.8,Math.min(8,z));S=H/1.15*v.z;v.x=l-(mx-W/2)/S/k;v.y=a+(my-H/2)/S;parts.forEach(p=>p.tr=[])}
@@ -135,8 +131,8 @@ $('t').oninput=e=>{T=+e.target.value;text()};$('now').onclick=()=>{T=Math.max(0,
 const tog=(id,f)=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',f());
 tog('play',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';return playing});const label=(id,n,on)=>{$(id).textContent=n+(on?': on':': off');return on};
 /* wind and temperature both fill the sea, so only one shows at a time */
-function layers(){$('windkey').hidden=!wind;$('tempkey').hidden=!heat;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
-$('bw').onclick=()=>{wind=!wind;if(wind)heat=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=false;layers()};tog('bc',()=>{flowOn=!flowOn;$('curkey').hidden=!flowOn;parts.forEach(p=>p.tr=[]);return label('bc','Current lines',flowOn)});tog('bp',()=>show=!show);
+function layers(){$('curkey').hidden=!wind;if(!wind)parts.forEach(p=>p.tr=[]);$('windkey').hidden=!wind;$('tempkey').hidden=!heat;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
+$('bw').onclick=()=>{wind=!wind;if(wind)heat=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=false;layers()};$('bc').onclick=()=>{};/* current lines: no data yet, button does nothing for now */tog('bp',()=>show=!show);
 let last=0,dt=1;function loop(ts){dt=last?Math.min(ts-last,50)/16.7:1;if(playing){T=(T+Math.min(ts-last,100)/1000)%END;text()}last=ts;draw();requestAnimationFrame(loop)}
 new ResizeObserver(size).observe(cv);size();
 seaImg.src=MAP.sea;landImg.src=MAP.land;
@@ -155,7 +151,7 @@ document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(
 /* live forecast: forecast.json is rewritten hourly by server/fetch_forecast.py; the saved snapshot above is the fallback */
 function useForecast(j){const ok=j&&j.n>1&&Array.isArray(j.wind)&&Array.isArray(j.sea)&&j.wind.length&&j.sea.length&&j.wind.every(q=>q[2].length===j.n&&q[3].length===j.n)&&j.sea.every(q=>q[2].length===j.n)&&!isNaN(Date.parse(j.start));if(!ok)return;
 const wasNow=Math.abs(T-nowH())<.5||T>=END;FC=j;START=Date.parse(j.start);END=j.n-1;cache={t:-1};$('t').max=END;renderBar();if(wasNow||T>END)T=Math.max(0,Math.min(END,nowH()));
-const fresh=j.updated&&Date.now()-Date.parse(j.updated)<6*36e5,w=document.querySelector('.warn');if(w&&fresh)w.textContent='NOT FOR NAVIGATION. Currents and sample places are fake. Wind and water temperature are a live forecast.';
+const fresh=j.updated&&Date.now()-Date.parse(j.updated)<6*36e5,w=document.querySelector('.warn');if(w&&fresh)w.textContent='NOT FOR NAVIGATION. Sample places are fake and current data is not included yet. Wind and water temperature are a live forecast.';
 const n=$('fcnote');if(n&&j.updated)n.textContent=(fresh?'Updated ':'Forecast file last updated ')+new Date(j.updated).toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' NZ time.';text()}
 function loadForecast(){fetch('forecast.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(useForecast).catch(()=>{})}
 loadForecast();setInterval(loadForecast,30*60*1000);
