@@ -47,6 +47,7 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 #bw,#bt,#br,#bc,#bp{font-weight:700;letter-spacing:.02em;transition:transform .12s,box-shadow .12s}
 #bw{--c:linear-gradient(135deg,#00c6ff,#0072ff)}#bt{--c:linear-gradient(135deg,#ff9a3c,#ff3d6e)}#br{--c:linear-gradient(135deg,#7f5af0,#e040fb)}#bc{--c:linear-gradient(135deg,#00e5a8,#00a3c4)}#bp{--c:linear-gradient(135deg,#ffd200,#ff7a00)}
 #bw[aria-pressed=true],#bt[aria-pressed=true],#br[aria-pressed=true],#bc[aria-pressed=true],#bp[aria-pressed=true]{background:var(--c)!important;color:#fff!important;border-color:transparent!important;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translateY(-1px)}
+#sched{margin-top:8px;border-top:1px solid rgba(7,54,66,.15)}#sched .sh{font-weight:700;font-size:17px;padding:8px 2px 4px}#sched .sr{display:grid;grid-template-columns:62px 1fr 1fr 1fr 1fr 1fr;gap:4px;align-items:center;padding:7px 2px;font-size:15px;border-bottom:1px solid rgba(7,54,66,.08);cursor:pointer}#sched .sr.hd{font-size:12px;opacity:.65;cursor:default;text-transform:uppercase;letter-spacing:.04em}#sched .sr.on{background:rgba(11,110,133,.14);border-radius:8px;font-weight:700}#sched .sr .wc{border-radius:6px;padding:2px 0;text-align:center;font-weight:700;color:#041016}#sched .sr span{text-align:center}#sched .sr span:first-child{text-align:left}.day.open{background:rgba(11,110,133,.12)}
 </style>
 <main>
 <h1>Hauraki Gulf wind demo</h1>
@@ -61,7 +62,7 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 <div class="panel"><strong id="when"></strong>
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
 <div class="panel" id="tide" hidden><div class="tl" id="tidet"></div><svg id="tides" viewBox="0 0 288 84" preserveAspectRatio="none" role="img" aria-label="Tide height through the day"></svg><div class="tn" id="tiden"></div></div>
-<div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div class="wxnote" id="wxnote"></div></div>
+<div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div id="sched" hidden></div><div class="wxnote" id="wxnote"></div></div>
 <div class="row"><button id="bw" aria-pressed="true">💨 Wind</button><button id="bt" aria-pressed="false">🌡️ Water temp</button><button id="br" aria-pressed="false">🌧️ Rain</button><button id="bc" aria-pressed="false">🌀 Current lines</button><button id="bp" aria-pressed="true">📍 Places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
 <small>Map data: <a href="https://zenodo.org/records/15887269">Hauraki Gulf BathyTopo Digital Elevation Model</a>, Earth Science New Zealand, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed: reduced to 100 m, reprojected, coloured, shaded and contour lines added. Not to be used for navigation. Contours are visual only. Place names are positioned roughly.</small>
@@ -122,7 +123,7 @@ if(show)for(const p of places){g.fillStyle=p[3]=='!'?'#ff8787':'#fff';g.beginPat
 g.fillStyle='#ffd43b';g.textAlign='left';
 if(pick){g.strokeStyle='#fff';g.beginPath();g.arc(sx(pick.l),sy(pick.a),8,0,7);g.stroke()}}
 const dirs='N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' '),pt=d=>dirs[Math.round(d/22.5)%16];
-function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;try{renderTide()}catch(e){}try{hiDay()}catch(e){}
+function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;try{renderTide()}catch(e){}try{hiDay()}catch(e){}try{renderSched()}catch(e){}
 $('when').textContent=d.toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(stale?'. OLD FORECAST: this snapshot has run out.':Math.abs(off)<.25?' (now)':off<0?' (earlier)':' (+'+off.toFixed(0)+' h)');$('t').value=T;
 if(!pick)return;if(pick.name){$('info').textContent=pick.name+': made-up marker. Real ActiveCaptain details would go here once access is approved.';return}
 const[u,n]=cur(pick.l,pick.a),w=wnd(pick.l,pick.a),s=Math.hypot(u,n),to=(Math.atan2(u,n)*180/Math.PI+360)%360,from=w.dir;
@@ -157,8 +158,19 @@ w=d.wmax!=null?fw(d.wmax):'–',gu=d.gust!=null?fw(d.gust):'–',u=UW[uw][0],rn=
 return `<button class="day${ok?'':' off'}" data-h="${ok?h:''}" aria-label="${d.date}"><b>${DN[dt.getUTCDay()]} ${dt.getUTCDate()}</b><span class="wc${sm('wmax')}" style="background:${wcol(d.wmax)}">${w} ${u}</span><span class="${sm('gust').trim()}">gust ${gu}</span><span class="${sm('wdir').trim()}"><span class="ar" style="transform:rotate(${(d.wdir+180)%360}deg)">↑</span> ${pt(d.wdir)}</span><span class="rn" style="--r:${Math.min(100,(rn||0)*7)}%"></span><span class="${sm('rain').trim()}">${rn==null?'–':rn+' mm'}</span><span class="${sm('wave').trim()}">${d.wave==null?'wave –':'wave '+d.wave+' m'}</span><span class="${sm('pres').trim()}">${d.pres==null?'–':d.pres+' hPa'}</span><span class="${sm('tmax').trim()}">${d.tmax==null?'–':Math.round(ft(d.tmax))+'°/'+Math.round(ft(d.tmin))+'°'}</span></button>`}).join('');
 $('wxnote').textContent=anyS?'Italic figures are sample data for this demo.':'';}
 function hiDay(){let best=null;document.querySelectorAll('#days .day').forEach(b=>{const on=b.dataset.h!==''&&T>=+b.dataset.h-12&&T<+b.dataset.h+12;if(on!==b.classList.contains('on'))b.classList.toggle('on',on);if(on)best=b});const w=$('days');if(best&&best!==hiDay.l){hiDay.l=best;const r=best.getBoundingClientRect(),q=w.getBoundingClientRect();if(r.left<q.left||r.right>q.right)w.scrollTo({left:w.scrollLeft+r.left-q.left-(q.width-r.width)/2,behavior:'smooth'})}}
-document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(!b||b.dataset.h==='')return;T=+b.dataset.h;text()};
 
+
+let schedOpen=false,schedKey=null;
+function hrAt(j){let sum=0,o=[0,0,0,0,0,0,0];for(const p of FC.wind){const q=1/(((p[0]-v.x)*k)**2+(p[1]-v.y)**2+.002)**1.5;sum+=q;const s=p[2][j],d=p[3][j]*Math.PI/180;if(s==null)return null;o[0]+=q*s;o[1]+=q*s*Math.sin(d);o[2]+=q*s*Math.cos(d);o[3]+=q*(p[4]?p[4][j]||0:0);o[4]+=q*(p[5]?p[5][j]||0:0)}
+return{kt:o[0]/sum,dir:(Math.atan2(o[1],o[2])*180/Math.PI+360)%360,gust:FC.wind[0][4]?o[3]/sum:null,rain:FC.wind[0][5]?o[4]/sum:null}}
+function renderSched(){const el=$('sched'),on=document.querySelector('#days .day.on');document.querySelectorAll('#days .day.open').forEach(b=>b.classList.remove('open'));
+if(!schedOpen||!on||!FC.wind){el.hidden=true;schedKey=null;return}on.classList.add('open');
+const i=Math.floor(T),s0=i-(+NZH.format(new Date(START+i*36e5))),cur=Math.floor((T-s0)/2)*2,key=s0+'|'+cur+'|'+uw+'|'+ut+'|'+FC.updated;if(key===schedKey&&!el.hidden)return;schedKey=key;el.hidden=false;
+const u=UW[uw][0],rows=[];for(let hh=0;hh<24;hh+=2){const j=s0+hh;if(j<0||j>END)continue;const w=hrAt(j);if(!w)continue;const tl=FC.tide?FC.tide[j]:null,t12=(hh%12||12)+(hh<12?'am':'pm');
+rows.push(`<div class="sr${hh===cur?' on':''}" data-j="${j}"><span>${t12}</span><span class="wc" style="background:${wcol(w.kt)}">${fw(w.kt)}</span><span>${w.gust==null?'–':fw(w.gust)}</span><span><span class="ar" style="display:inline-block;transform:rotate(${(w.dir+180)%360}deg)">↑</span> ${pt(w.dir)}</span><span>${w.rain==null?'–':w.rain.toFixed(1)}</span><span>${tl==null?'–':(Math.round(tl*10)/10).toFixed(1)}</span></div>`)}
+const dn=on.getAttribute('aria-label');el.innerHTML=`<div class="sh">${on.querySelector('b').textContent} · every 2 hours</div><div class="sr hd"><span>Time</span><span>Wind ${u}</span><span>Gust</span><span>Dir</span><span>Rain mm</span><span>Tide m</span></div>`+rows.join('')+`<div class="wxnote">Taken at the middle of the map. Tap a row to jump to that time, tap the day again to close.</div>`}
+document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(!b||b.dataset.h==='')return;if(b.classList.contains('open')){schedOpen=false}else{T=+b.dataset.h;schedOpen=true}text()};
+document.getElementById('sched').onclick=e=>{const r=e.target.closest('.sr[data-j]');if(!r)return;T=+r.dataset.j;text()};
 function tideAt(x){const d=FC.tide;if(!d)return null;const a=Math.floor(x),f=x-a,u=d[a],v=d[a+1];return u==null?null:(v==null?u:u+(v-u)*f)}
 let tideKey=null,tideGeo=null;
 function renderTide(){const el=$('tide'),d=FC.tide;if(!d||!d.some(v=>v!=null)){el.hidden=true;return}el.hidden=false;
