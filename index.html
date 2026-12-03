@@ -44,6 +44,9 @@ canvas{height:100%;aspect-ratio:auto}
 .wxnote{font-size:17px;opacity:.7;margin-top:2px}
 button{font-size:16px!important;min-height:46px!important;padding:8px 18px!important}.zoom button{min-width:46px!important;min-height:46px!important;font-size:22px!important;padding:0!important}.ub{min-width:66px!important;min-height:38px!important;font-size:16px!important;padding:4px 10px!important}.day{min-height:0!important}
 #tide{padding:8px 10px}#tide svg{display:block;width:100%;height:84px}#tide .tl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;margin-top:4px}#tide .tl b{font-weight:700}#tide .tn{font-size:12px;opacity:.7;margin-top:2px}
+#bw,#bt,#br,#bc,#bp{font-weight:700;letter-spacing:.02em;transition:transform .12s,box-shadow .12s}
+#bw{--c:linear-gradient(135deg,#00c6ff,#0072ff)}#bt{--c:linear-gradient(135deg,#ff9a3c,#ff3d6e)}#br{--c:linear-gradient(135deg,#7f5af0,#e040fb)}#bc{--c:linear-gradient(135deg,#00e5a8,#00a3c4)}#bp{--c:linear-gradient(135deg,#ffd200,#ff7a00)}
+#bw[aria-pressed=true],#bt[aria-pressed=true],#br[aria-pressed=true],#bc[aria-pressed=true],#bp[aria-pressed=true]{background:var(--c)!important;color:#fff!important;border-color:transparent!important;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translateY(-1px)}
 </style>
 <main>
 <h1>Hauraki Gulf wind demo</h1>
@@ -59,7 +62,7 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
 <div class="panel" id="tide" hidden><div class="tl" id="tidet"></div><svg id="tides" viewBox="0 0 288 84" preserveAspectRatio="none" role="img" aria-label="Tide height through the day"></svg><div class="tn" id="tiden"></div></div>
 <div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div class="wxnote" id="wxnote"></div></div>
-<div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="br" aria-pressed="false">Rain: off</button><button id="bc" aria-pressed="false">Current lines</button><button id="bp" aria-pressed="true">Sample places</button></div>
+<div class="row"><button id="bw" aria-pressed="true">💨 Wind</button><button id="bt" aria-pressed="false">🌡️ Water temp</button><button id="br" aria-pressed="false">🌧️ Rain</button><button id="bc" aria-pressed="false">🌀 Current lines</button><button id="bp" aria-pressed="true">📍 Places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
 <small>Map data: <a href="https://zenodo.org/records/15887269">Hauraki Gulf BathyTopo Digital Elevation Model</a>, Earth Science New Zealand, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed: reduced to 100 m, reprojected, coloured, shaded and contour lines added. Not to be used for navigation. Contours are visual only. Place names are positioned roughly.</small>
 </main>
@@ -119,7 +122,7 @@ if(show)for(const p of places){g.fillStyle=p[3]=='!'?'#ff8787':'#fff';g.beginPat
 g.fillStyle='#ffd43b';g.textAlign='left';
 if(pick){g.strokeStyle='#fff';g.beginPath();g.arc(sx(pick.l),sy(pick.a),8,0,7);g.stroke()}}
 const dirs='N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' '),pt=d=>dirs[Math.round(d/22.5)%16];
-function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;try{renderTide()}catch(e){}
+function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;try{renderTide()}catch(e){}try{hiDay()}catch(e){}
 $('when').textContent=d.toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(stale?'. OLD FORECAST: this snapshot has run out.':Math.abs(off)<.25?' (now)':off<0?' (earlier)':' (+'+off.toFixed(0)+' h)');$('t').value=T;
 if(!pick)return;if(pick.name){$('info').textContent=pick.name+': made-up marker. Real ActiveCaptain details would go here once access is approved.';return}
 const[u,n]=cur(pick.l,pick.a),w=wnd(pick.l,pick.a),s=Math.hypot(u,n),to=(Math.atan2(u,n)*180/Math.PI+360)%360,from=w.dir;
@@ -135,7 +138,7 @@ cv.onpointerup=e=>{const was=ptr.size;ptr.delete(e.pointerId);if(was>=2){down=nu
 $('in').onclick=()=>{v.z=Math.min(8,v.z*1.5);reset()};$('out').onclick=()=>{v.z=Math.max(.8,v.z/1.5);reset()};$('home').onclick=()=>{v={...home};reset()};
 $('t').oninput=e=>{T=+e.target.value;text()};$('now').onclick=()=>{T=Math.max(0,Math.min(END,nowH()));text()};
 const tog=(id,f)=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',f());
-tog('play',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';return playing});const label=(id,n,on)=>{$(id).textContent=n+(on?': on':': off');return on};
+tog('play',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';return playing});const label=(id,n,on)=>{$(id).textContent=({bw:'💨 ',bt:'🌡️ ',br:'🌧️ '}[id]||'')+n;return on};
 /* wind and temperature both fill the sea, so only one shows at a time */
 function layers(){$('curkey').hidden=!wind;if(!wind)parts.forEach(p=>p.tr=[]);$('windkey').hidden=!wind;$('tempkey').hidden=!heat;$('rainkey').hidden=!rain;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat],['br','Rain',rain]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
 $('bw').onclick=()=>{wind=!wind;if(wind)heat=rain=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=rain=false;layers()};$('br').onclick=()=>{rain=!rain;if(rain)wind=heat=false;layers()};$('bc').onclick=()=>{};/* current lines: no data yet, button does nothing for now */tog('bp',()=>show=!show);
@@ -153,7 +156,8 @@ $('days').innerHTML=D.map((d,i)=>{const sm=f=>(d.sample||[]).includes(f)?(anyS=t
 w=d.wmax!=null?fw(d.wmax):'–',gu=d.gust!=null?fw(d.gust):'–',u=UW[uw][0],rn=d.rain!=null?d.rain:null;
 return `<button class="day${ok?'':' off'}" data-h="${ok?h:''}" aria-label="${d.date}"><b>${DN[dt.getUTCDay()]} ${dt.getUTCDate()}</b><span class="wc${sm('wmax')}" style="background:${wcol(d.wmax)}">${w} ${u}</span><span class="${sm('gust').trim()}">gust ${gu}</span><span class="${sm('wdir').trim()}"><span class="ar" style="transform:rotate(${(d.wdir+180)%360}deg)">↑</span> ${pt(d.wdir)}</span><span class="rn" style="--r:${Math.min(100,(rn||0)*7)}%"></span><span class="${sm('rain').trim()}">${rn==null?'–':rn+' mm'}</span><span class="${sm('wave').trim()}">${d.wave==null?'wave –':'wave '+d.wave+' m'}</span><span class="${sm('pres').trim()}">${d.pres==null?'–':d.pres+' hPa'}</span><span class="${sm('tmax').trim()}">${d.tmax==null?'–':Math.round(ft(d.tmax))+'°/'+Math.round(ft(d.tmin))+'°'}</span></button>`}).join('');
 $('wxnote').textContent=anyS?'Italic figures are sample data for this demo.':'';}
-document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(!b||b.dataset.h==='')return;T=+b.dataset.h;document.querySelectorAll('.day.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');text()};
+function hiDay(){let best=null;document.querySelectorAll('#days .day').forEach(b=>{const on=b.dataset.h!==''&&T>=+b.dataset.h-12&&T<+b.dataset.h+12;if(on!==b.classList.contains('on'))b.classList.toggle('on',on);if(on)best=b});const w=$('days');if(best&&best!==hiDay.l){hiDay.l=best;const r=best.getBoundingClientRect(),q=w.getBoundingClientRect();if(r.left<q.left||r.right>q.right)w.scrollTo({left:w.scrollLeft+r.left-q.left-(q.width-r.width)/2,behavior:'smooth'})}}
+document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(!b||b.dataset.h==='')return;T=+b.dataset.h;text()};
 
 function tideAt(x){const d=FC.tide;if(!d)return null;const a=Math.floor(x),f=x-a,u=d[a],v=d[a+1];return u==null?null:(v==null?u:u+(v-u)*f)}
 let tideKey=null,tideGeo=null;
