@@ -113,5 +113,27 @@ if __name__ == "__main__":
                           for t in [x for x in w[0]["hourly"]["time"]]]
         except BaseException as e:
             print("tide strip skipped:", e, file=sys.stderr)
+        try:   # tidal and ocean currents (Open-Meteo marine, MeteoFrance SMOC about 8 km, not for navigation)
+            cm = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "ocean_current_velocity,ocean_current_direction", {"cell_selection": "sea", "forecast_days": SEA_DAYS})
+            tt = w[0]["hourly"]["time"]; seen = {}; cur = []
+            for d in cm:
+                key = (round(d["latitude"], 3), round(d["longitude"], 3))
+                if key in seen: continue
+                seen[key] = 1
+                assert d["hourly_units"]["ocean_current_velocity"] == "km/h", "current unit changed"
+                h = d["hourly"]; ix = {t: i for i, t in enumerate(h["time"])}
+                sp, dr = [], []
+                for t in tt:
+                    i = ix.get(t)
+                    v = None if i is None else h["ocean_current_velocity"][i]
+                    a = None if i is None else h["ocean_current_direction"][i]
+                    ok = v is not None and a is not None
+                    sp.append(round(v / 1.852, 2) if ok else None); dr.append(round(a) if ok else None)
+                cur.append([key[1], key[0], sp, dr])
+            good = [x for p in cur for x in p[2] if x is not None]
+            assert good and 0 <= min(good) and max(good) < 12, "current values look wrong"
+            fc["cur"] = cur
+        except BaseException as e:
+            print("current lines skipped:", e, file=sys.stderr)
     tmp = OUT + ".tmp"; json.dump(fc, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, OUT)
     print("wrote", OUT, fc["n"], "hours,", len(fc["wind"]), "wind pts,", len(fc["sea"]), "sea pts")
