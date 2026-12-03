@@ -31,7 +31,7 @@ a{color:var(--accent)}
 
 html,body{height:100%}
 main{height:calc(100dvh - 8px);max-width:none;padding-block:8px;gap:8px;box-sizing:border-box}
-h1,.warn,main>small,#curkey,#windkey>small,#tempkey>small{display:none}
+h1,.warn,main>small,#curkey,#windkey>small,#tempkey>small,#rainkey>small{display:none}
 .map{flex:1;min-height:52dvh}
 canvas{height:100%;aspect-ratio:auto}
 .att{position:absolute;left:6px;bottom:4px;font-size:9px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none;opacity:.8}
@@ -53,11 +53,11 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 <small>Tap the water or a marker for the forecast. Drag to move the map.</small>
 <div id="curkey"><small>White lines show wind direction and speed. Longer, brighter lines are stronger.</small></div>
 <div id="windkey"><small>Forecast wind speed (knots). Arrows point where the wind is blowing to.</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(30, 90, 255) 58%,#2d657e) 11.8%,color-mix(in srgb,rgb(0, 210, 255) 58%,#2d657e) 23.5%,color-mix(in srgb,rgb(0, 200, 90) 58%,#2d657e) 35.3%,color-mix(in srgb,rgb(180, 230, 0) 58%,#2d657e) 47.1%,color-mix(in srgb,rgb(255, 225, 0) 58%,#2d657e) 58.8%,color-mix(in srgb,rgb(255, 125, 0) 58%,#2d657e) 73.5%,color-mix(in srgb,rgb(230, 20, 30) 58%,#2d657e) 88.2%)"></div><div class="ticks"><span style="left:11.8%" data-v="4">4</span><span style="left:23.5%" data-v="8">8</span><span style="left:35.3%" data-v="12">12</span><span style="left:47.1%" data-v="16">16</span><span style="left:58.8%" data-v="20">20</span><span style="left:73.5%" data-v="25">25</span><span style="left:88.2%" data-v="30">30</span></div></div><button class="ub" id="uw" aria-label="Wind units">kt</button></div></div>
-<div id="tempkey" hidden><small>Forecast sea surface temperature (°C)</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(35, 100, 245) 74%,#2d657e) 3.7%,color-mix(in srgb,rgb(120, 200, 255) 74%,#2d657e) 22.2%,color-mix(in srgb,rgb(255, 245, 80) 74%,#2d657e) 44.4%,color-mix(in srgb,rgb(255, 190, 0) 74%,#2d657e) 59.3%,color-mix(in srgb,rgb(235, 105, 0) 74%,#2d657e) 77.8%,color-mix(in srgb,rgb(130, 45, 0) 74%,#2d657e) 96.3%)"></div><div class="ticks"><span style="left:3.7%" data-v="17">17</span><span style="left:22.2%" data-v="18">18</span><span style="left:40.7%" data-v="19">19</span><span style="left:59.3%" data-v="20">20</span><span style="left:77.8%" data-v="21">21</span><span style="left:96.3%" data-v="22">22</span></div></div><button class="ub" id="ut" aria-label="Temperature units">°C</button></div></div>
+<div id="rainkey" hidden><small>Forecast rain (mm per hour). Clear sea means dry.</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,rgba(255,255,255,.35) 0%,rgba(170,225,255,0.45) 8%,rgba(80,160,255,0.65) 25%,rgba(30,100,240,0.77) 40%,rgba(110,60,230,0.87) 60%,rgba(200,40,190,0.95) 80%,rgba(230,20,80,1.00) 95%,rgba(230,20,80,.95) 100%)"></div><div class="ticks"><span style="left:8%">0.1</span><span style="left:25%">0.5</span><span style="left:40%">1</span><span style="left:60%">2.5</span><span style="left:80%">5</span><span style="left:95%">10</span></div></div><button class="ub" id="ur" disabled>mm/h</button></div></div><div id="tempkey" hidden><small>Forecast sea surface temperature (°C)</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(35, 100, 245) 74%,#2d657e) 3.7%,color-mix(in srgb,rgb(120, 200, 255) 74%,#2d657e) 22.2%,color-mix(in srgb,rgb(255, 245, 80) 74%,#2d657e) 44.4%,color-mix(in srgb,rgb(255, 190, 0) 74%,#2d657e) 59.3%,color-mix(in srgb,rgb(235, 105, 0) 74%,#2d657e) 77.8%,color-mix(in srgb,rgb(130, 45, 0) 74%,#2d657e) 96.3%)"></div><div class="ticks"><span style="left:3.7%" data-v="17">17</span><span style="left:22.2%" data-v="18">18</span><span style="left:40.7%" data-v="19">19</span><span style="left:59.3%" data-v="20">20</span><span style="left:77.8%" data-v="21">21</span><span style="left:96.3%" data-v="22">22</span></div></div><button class="ub" id="ut" aria-label="Temperature units">°C</button></div></div>
 <div class="panel"><strong id="when"></strong>
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
 <div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div class="wxnote" id="wxnote"></div></div>
-<div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="bc" aria-pressed="false">Current lines</button><button id="bp" aria-pressed="true">Sample places</button></div>
+<div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="br" aria-pressed="false">Rain: off</button><button id="bc" aria-pressed="false">Current lines</button><button id="bp" aria-pressed="true">Sample places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
 <small>Map data: <a href="https://zenodo.org/records/15887269">Hauraki Gulf BathyTopo Digital Elevation Model</a>, Earth Science New Zealand, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed: reduced to 100 m, reprojected, coloured, shaded and contour lines added. Not to be used for navigation. Contours are visual only. Place names are positioned roughly.</small>
 </main>
@@ -70,7 +70,7 @@ const flow=[[174.84,-36.83,265,1.8],[174.95,-36.83,250,1.3],[175.12,-36.88,285,1
 const places=[[174.80,-36.67,'Sample marina','M'],[175.05,-36.755,'Sample anchorage','A'],[175.30,-36.80,'Sample anchorage 2','A'],[174.97,-36.66,'Sample hazard','!']];
 const names=[[174.80,-36.29,'Leigh'],[174.845,-36.425,'Kawau I.'],[175.08,-36.20,'Little Barrier I.'],[175.43,-36.22,'Great Barrier I.'],[174.89,-36.60,'Tiritiri Matangi'],[174.76,-36.60,'Whangaparāoa'],[174.80,-36.785,'Devonport'],[174.76,-36.865,'Auckland'],[174.855,-36.788,'Rangitoto'],[175.08,-36.795,'Waiheke I.'],[175.19,-36.865,'Ponui I.'],[175.04,-36.91,'Maraetai'],[175.17,-36.965,'Kawakawa Bay'],[175.50,-36.76,'Coromandel'],[175.41,-36.50,'Colville'],[175.54,-37.14,'Thames'],[175.22,-36.65,'Hauraki Gulf'],[175.42,-37.06,'Firth of Thames'],[175.32,-36.43,'Colville Channel']];
 const k=Math.cos(36.7*Math.PI/180),home={x:175.12,y:-36.68,z:1};
-let v={...home},W,H,S,T=Math.max(0,Math.min(71,(Date.now()-Date.parse('2026-12-01T00:00:00+13:00'))/36e5)),wind=true,heat=false,flowOn=true,show=true,pick=null,playing=false,parts=[];
+let v={...home},W,H,S,T=Math.max(0,Math.min(71,(Date.now()-Date.parse('2026-12-01T00:00:00+13:00'))/36e5)),wind=true,heat=false,rain=false,flowOn=true,show=true,pick=null,playing=false,parts=[];
 const sx=l=>W/2+(l-v.x)*k*S,sy=a=>H/2-(a-v.y)*S,inv=(x,y)=>[v.x+(x-W/2)/S/k,v.y-(y-H/2)/S];
 const seaImg=new Image(),landImg=new Image();let mask=null;
 function isLand(x,y){const i=Math.floor((x-MAP.w)/MAP.dlo),j=Math.floor((MAP.n-y)/MAP.dla);if(!mask||i<0||j<0||i>=MAP.nx||j>=MAP.ny)return true;return mask[(j*MAP.nx+i)*4+3]>127}
@@ -89,18 +89,22 @@ let FC={"start":"2026-12-01T00:00:00+13:00","n":72,"wind":[[174.968,-36.239,[18.
 let START=Date.parse(FC.start),END=FC.n-1;const nowH=()=>(Date.now()-START)/36e5;
 const hourly=(arr,i,f)=>arr[i]+(arr[Math.min(i+1,END)]-arr[i])*f;
 let cache={t:-1};
+const NZH=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'numeric',hourCycle:'h23'});
+function dayRain(arr,t){const i=Math.floor(t),h=+NZH.format(new Date(START+i*36e5)),s=i-h;let sum=0;for(let j=Math.max(0,s);j<=Math.min(END,s+23);j++)sum+=arr[j]||0;return sum}
 function frame(){if(cache.t===T)return cache;const i=Math.min(END,Math.floor(T)),f=T-i,R=Math.PI/180;
-cache={t:T,w:FC.wind.map(p=>{const a=p[2][i],b=p[2][Math.min(i+1,END)],c=p[3][i]*R,d=p[3][Math.min(i+1,END)]*R;return[p[0],p[1],hourly(p[2],i,f),Math.sin(c)*(1-f)+Math.sin(d)*f,Math.cos(c)*(1-f)+Math.cos(d)*f,...(p[4]?[hourly(p[4],i,f),hourly(p[5],i,f)]:[])]}),s:FC.sea.map(p=>[p[0],p[1],hourly(p[2],i,f)])};return cache}
-function near(pts,l,a){const out=[0,0,0,0,0];let sum=0;for(const p of pts){const q=1/(((p[0]-l)*k)**2+(p[1]-a)**2+.002)**1.5;sum+=q;for(let j=2;j<p.length;j++)out[j-2]+=q*p[j]}return out.map(v=>v/sum)}
-function wnd(l,a){const[kt,x,y,gu,rn]=near(frame().w,l,a);return{kt,dir:(Math.atan2(x,y)*180/Math.PI+360)%360,gust:FC.wind[0][4]?gu:null,rain:FC.wind[0][5]?rn:null}}
+cache={t:T,w:FC.wind.map(p=>{const a=p[2][i],b=p[2][Math.min(i+1,END)],c=p[3][i]*R,d=p[3][Math.min(i+1,END)]*R;return[p[0],p[1],hourly(p[2],i,f),Math.sin(c)*(1-f)+Math.sin(d)*f,Math.cos(c)*(1-f)+Math.cos(d)*f,...(p[4]?[hourly(p[4],i,f),dayRain(p[5],T),hourly(p[5],i,f)]:[])]}),s:FC.sea.map(p=>[p[0],p[1],hourly(p[2],i,f)])};return cache}
+function near(pts,l,a){const out=[0,0,0,0,0,0];let sum=0;for(const p of pts){const q=1/(((p[0]-l)*k)**2+(p[1]-a)**2+.002)**1.5;sum+=q;for(let j=2;j<p.length;j++)out[j-2]+=q*p[j]}return out.map(v=>v/sum)}
+function wnd(l,a){const[kt,x,y,gu,rn,hr]=near(frame().w,l,a);return{hr:FC.wind[0][5]?hr:0,kt,dir:(Math.atan2(x,y)*180/Math.PI+360)%360,gust:FC.wind[0][4]?gu:null,rain:FC.wind[0][5]?rn:null}}
 const temp=(l,a)=>near(frame().s,l,a)[0];
 const TS=[[17,35,100,245],[18,120,200,255],[19.2,255,245,80],[20,255,190,0],[21,235,105,0],[22,130,45,0]];
 function wcol(v,WS=WSTOPS){let i=1;while(i<WS.length-1&&v>WS[i][0])i++;const a=WS[i-1],b=WS[i],f=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return`rgb(${[1,2,3].map(c=>Math.round(a[c]+(b[c]-a[c])*f))})`}
 const sh=document.createElement('canvas'),sg=sh.getContext('2d');
+const RS=[[0.1,170,225,255,0.3],[0.5,80,160,255,0.5],[1,30,100,240,0.62],[2.5,110,60,230,0.72],[5,200,40,190,0.8],[10,230,20,80,0.88]];
+function rcol(v){if(v<RS[0][0]*.5)return'rgba(0,0,0,0)';if(v<RS[0][0]){return`rgba(${RS[0].slice(1,4)},${RS[0][4]*(v/RS[0][0]*2-1)})`}let i=1;while(i<RS.length-1&&v>RS[i][0])i++;const a=RS[i-1],b=RS[i],t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0]))),m=c=>a[c]+(b[c]-a[c])*t;return`rgba(${Math.round(m(1))},${Math.round(m(2))},${Math.round(m(3))},${m(4)})`}
 function shade(){const c=6,nx=Math.ceil(W/c),ny=Math.ceil(H/c);if(sh.width!=nx||sh.height!=ny){sh.width=nx;sh.height=ny}
-for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const q=inv((i+.5)*c,(j+.5)*c);sg.fillStyle=wind?wcol(wnd(...q).kt):wcol(temp(...q),TS);sg.fillRect(i,j,1,1)}
-g.save();g.globalAlpha=wind?.58:.74;g.imageSmoothingEnabled=true;g.drawImage(sh,0,0,nx*c,ny*c);g.restore()}
-function draw(){clamp();g.fillStyle=css('--sea');g.fillRect(0,0,W,H);if(!mask)return;layer(seaImg);g.lineCap='round';if(wind||heat)shade();g.lineWidth=1.4;
+for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const q=inv((i+.5)*c,(j+.5)*c);if(rain){sg.clearRect(i,j,1,1);sg.fillStyle=rcol(wnd(...q).hr)}else sg.fillStyle=wind?wcol(wnd(...q).kt):wcol(temp(...q),TS);sg.fillRect(i,j,1,1)}
+g.save();g.globalAlpha=rain?1:wind?.58:.74;g.imageSmoothingEnabled=true;g.drawImage(sh,0,0,nx*c,ny*c);g.restore()}
+function draw(){clamp();g.fillStyle=css('--sea');g.fillRect(0,0,W,H);if(!mask)return;layer(seaImg);g.lineCap='round';if(wind||heat||rain)shade();g.lineWidth=1.4;
 if(wind)for(const p of parts){const[u,n]=wv(p.l,p.a),s=Math.hypot(u,n),m=.3*dt/S;p.tr.push([p.l,p.a]);if(p.tr.length>26)p.tr.shift();p.l+=u*m/k;p.a+=n*m;if((p.age+=dt)>320||isLand(p.l,p.a)){spawn(p);continue}
 g.strokeStyle=`rgba(255,255,255,${Math.min(.9,.25+s*.4)})`;g.lineWidth=1+Math.min(s,2)*.7;g.beginPath();p.tr.forEach((q,i)=>g[i?'lineTo':'moveTo'](sx(q[0]),sy(q[1])));g.lineTo(sx(p.l),sy(p.a));g.stroke()}
 layer(landImg);
@@ -131,8 +135,8 @@ $('t').oninput=e=>{T=+e.target.value;text()};$('now').onclick=()=>{T=Math.max(0,
 const tog=(id,f)=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',f());
 tog('play',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';return playing});const label=(id,n,on)=>{$(id).textContent=n+(on?': on':': off');return on};
 /* wind and temperature both fill the sea, so only one shows at a time */
-function layers(){$('curkey').hidden=!wind;if(!wind)parts.forEach(p=>p.tr=[]);$('windkey').hidden=!wind;$('tempkey').hidden=!heat;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
-$('bw').onclick=()=>{wind=!wind;if(wind)heat=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=false;layers()};$('bc').onclick=()=>{};/* current lines: no data yet, button does nothing for now */tog('bp',()=>show=!show);
+function layers(){$('curkey').hidden=!wind;if(!wind)parts.forEach(p=>p.tr=[]);$('windkey').hidden=!wind;$('tempkey').hidden=!heat;$('rainkey').hidden=!rain;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat],['br','Rain',rain]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
+$('bw').onclick=()=>{wind=!wind;if(wind)heat=rain=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=rain=false;layers()};$('br').onclick=()=>{rain=!rain;if(rain)wind=heat=false;layers()};$('bc').onclick=()=>{};/* current lines: no data yet, button does nothing for now */tog('bp',()=>show=!show);
 let last=0,dt=1;function loop(ts){dt=last?Math.min(ts-last,50)/16.7:1;if(playing){T=(T+Math.min(ts-last,100)/1000)%END;text()}last=ts;draw();requestAnimationFrame(loop)}
 new ResizeObserver(size).observe(cv);size();
 seaImg.src=MAP.sea;landImg.src=MAP.land;
