@@ -43,6 +43,7 @@ canvas{height:100%;aspect-ratio:auto}
 .day .ar{display:inline-block;transform-origin:50% 50%}.day .smp{font-style:italic;opacity:.6}.day .rn{display:block;height:11px;border-radius:3px;margin:3px 6px 1px;background:linear-gradient(90deg,#3a8fd9 var(--r),rgba(58,143,217,.18) var(--r))}
 .wxnote{font-size:17px;opacity:.7;margin-top:2px}
 button{font-size:16px!important;min-height:46px!important;padding:8px 18px!important}.zoom button{min-width:46px!important;min-height:46px!important;font-size:22px!important;padding:0!important}.ub{min-width:66px!important;min-height:38px!important;font-size:16px!important;padding:4px 10px!important}.day{min-height:0!important}
+#tide{padding:8px 10px}#tide svg{display:block;width:100%;height:84px}#tide .tl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;margin-top:4px}#tide .tl b{font-weight:700}#tide .tn{font-size:12px;opacity:.7;margin-top:2px}
 </style>
 <main>
 <h1>Hauraki Gulf wind demo</h1>
@@ -56,6 +57,7 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 <div id="rainkey" hidden><small>Forecast rain (mm per hour). Clear sea means dry.</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,rgba(255,255,255,.35) 0%,rgba(170,225,255,0.45) 8%,rgba(80,160,255,0.65) 25%,rgba(30,100,240,0.77) 40%,rgba(110,60,230,0.87) 60%,rgba(200,40,190,0.95) 80%,rgba(230,20,80,1.00) 95%,rgba(230,20,80,.95) 100%)"></div><div class="ticks"><span style="left:8%">0.1</span><span style="left:25%">0.5</span><span style="left:40%">1</span><span style="left:60%">2.5</span><span style="left:80%">5</span><span style="left:95%">10</span></div></div><button class="ub" id="ur" disabled>mm/h</button></div></div><div id="tempkey" hidden><small>Forecast sea surface temperature (°C)</small><div class="kr"><div class="kb"><div class="wk" style="background:linear-gradient(90deg,color-mix(in srgb,rgb(35, 100, 245) 74%,#2d657e) 3.7%,color-mix(in srgb,rgb(120, 200, 255) 74%,#2d657e) 22.2%,color-mix(in srgb,rgb(255, 245, 80) 74%,#2d657e) 44.4%,color-mix(in srgb,rgb(255, 190, 0) 74%,#2d657e) 59.3%,color-mix(in srgb,rgb(235, 105, 0) 74%,#2d657e) 77.8%,color-mix(in srgb,rgb(130, 45, 0) 74%,#2d657e) 96.3%)"></div><div class="ticks"><span style="left:3.7%" data-v="17">17</span><span style="left:22.2%" data-v="18">18</span><span style="left:40.7%" data-v="19">19</span><span style="left:59.3%" data-v="20">20</span><span style="left:77.8%" data-v="21">21</span><span style="left:96.3%" data-v="22">22</span></div></div><button class="ub" id="ut" aria-label="Temperature units">°C</button></div></div>
 <div class="panel"><strong id="when"></strong>
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
+<div class="panel" id="tide" hidden><div class="tl" id="tidet"></div><svg id="tides" viewBox="0 0 288 84" preserveAspectRatio="none" role="img" aria-label="Tide height through the day"></svg><div class="tn" id="tiden"></div></div>
 <div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div class="wxnote" id="wxnote"></div></div>
 <div class="row"><button id="bw" aria-pressed="true">Wind: on</button><button id="bt" aria-pressed="false">Water temp: off</button><button id="br" aria-pressed="false">Rain: off</button><button id="bc" aria-pressed="false">Current lines</button><button id="bp" aria-pressed="true">Sample places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
@@ -117,7 +119,7 @@ if(show)for(const p of places){g.fillStyle=p[3]=='!'?'#ff8787':'#fff';g.beginPat
 g.fillStyle='#ffd43b';g.textAlign='left';
 if(pick){g.strokeStyle='#fff';g.beginPath();g.arc(sx(pick.l),sy(pick.a),8,0,7);g.stroke()}}
 const dirs='N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' '),pt=d=>dirs[Math.round(d/22.5)%16];
-function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;
+function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;try{renderTide()}catch(e){}
 $('when').textContent=d.toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(stale?'. OLD FORECAST: this snapshot has run out.':Math.abs(off)<.25?' (now)':off<0?' (earlier)':' (+'+off.toFixed(0)+' h)');$('t').value=T;
 if(!pick)return;if(pick.name){$('info').textContent=pick.name+': made-up marker. Real ActiveCaptain details would go here once access is approved.';return}
 const[u,n]=cur(pick.l,pick.a),w=wnd(pick.l,pick.a),s=Math.hypot(u,n),to=(Math.atan2(u,n)*180/Math.PI+360)%360,from=w.dir;
@@ -152,9 +154,26 @@ w=d.wmax!=null?fw(d.wmax):'–',gu=d.gust!=null?fw(d.gust):'–',u=UW[uw][0],rn=
 return `<button class="day${ok?'':' off'}" data-h="${ok?h:''}" aria-label="${d.date}"><b>${DN[dt.getUTCDay()]} ${dt.getUTCDate()}</b><span class="wc${sm('wmax')}" style="background:${wcol(d.wmax)}">${w} ${u}</span><span class="${sm('gust').trim()}">gust ${gu}</span><span class="${sm('wdir').trim()}"><span class="ar" style="transform:rotate(${(d.wdir+180)%360}deg)">↑</span> ${pt(d.wdir)}</span><span class="rn" style="--r:${Math.min(100,(rn||0)*7)}%"></span><span class="${sm('rain').trim()}">${rn==null?'–':rn+' mm'}</span><span class="${sm('wave').trim()}">${d.wave==null?'wave –':'wave '+d.wave+' m'}</span><span class="${sm('pres').trim()}">${d.pres==null?'–':d.pres+' hPa'}</span><span class="${sm('tmax').trim()}">${d.tmax==null?'–':Math.round(ft(d.tmax))+'°/'+Math.round(ft(d.tmin))+'°'}</span></button>`}).join('');
 $('wxnote').textContent=anyS?'Italic figures are sample data for this demo.':'';}
 document.getElementById('days').onclick=e=>{const b=e.target.closest('.day');if(!b||b.dataset.h==='')return;T=+b.dataset.h;document.querySelectorAll('.day.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');text()};
+
+function tideAt(x){const d=FC.tide;if(!d)return null;const a=Math.floor(x),f=x-a,u=d[a],v=d[a+1];return u==null?null:(v==null?u:u+(v-u)*f)}
+let tideKey=null,tideGeo=null;
+function renderTide(){const el=$('tide'),d=FC.tide;if(!d||!d.some(v=>v!=null)){el.hidden=true;return}el.hidden=false;
+const i=Math.floor(T),h=+NZH.format(new Date(START+i*36e5)),s0=i-h,fmt=x=>new Date(START+x*36e5).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',hour:'numeric',minute:'2-digit'}).replace(' ','').toLowerCase();
+if(tideKey!==s0){tideKey=s0;const pts=[];for(let j=s0;j<=s0+24;j++)if(d[j]!=null)pts.push([j,d[j]]);
+if(pts.length<12){tideGeo=null;$('tides').innerHTML='';$('tidet').textContent='Tide: not forecast this far ahead';$('tiden').textContent='';return}
+let lo=Math.min(...pts.map(q=>q[1])),hi=Math.max(...pts.map(q=>q[1]));const pad=Math.max(.15,(hi-lo)*.15);lo-=pad;hi+=pad;
+const X=j=>(j-s0)/24*288,Y=v=>78-(v-lo)/(hi-lo)*70,path=pts.map((q,k)=>(k?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('');
+const ex=[];for(let j=s0+1;j<s0+24;j++){const a=d[j-1],b=d[j],c=d[j+1];if(a==null||b==null||c==null)continue;const hiP=b>a&&b>=c,loP=b<a&&b<=c;if(hiP||loP){const dd=a-2*b+c,off=dd?.5*(a-c)/dd:0;ex.push({t:j+off,v:b-.25*(a-c)*off,hi:hiP})}}
+tideGeo={s0,X,Y,ex};
+$('tides').innerHTML=`<path d="${path}L${X(pts[pts.length-1][0]).toFixed(1)} 84L${X(pts[0][0]).toFixed(1)} 84Z" fill="rgba(40,140,200,.28)"/><path d="${path}" fill="none" stroke="#1d7fb8" stroke-width="2.5" vector-effect="non-scaling-stroke"/><line id="tmk" x1="0" x2="0" y1="0" y2="84" stroke="#d9363e" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+tideKey=s0;$('tide')._ex=ex}
+const g=tideGeo;if(!g)return;const mk=document.getElementById('tmk');if(mk){const x=Math.max(0,Math.min(288,(T-g.s0)/24*288));mk.setAttribute('x1',x);mk.setAttribute('x2',x)}
+const now=tideAt(T),prev=tideAt(T-1),dir=now==null||prev==null?'':(now>prev?'rising':'falling'),ex=$('tide')._ex||[];
+$('tidet').innerHTML=`<span><b>Tide ${now==null?'–':now.toFixed(1)+' m'}</b> ${dir}</span>`+ex.map(e=>`<span>${e.hi?'High':'Low'} ${fmt(e.t)} ${e.v.toFixed(1)} m</span>`).join('');
+$('tiden').textContent=(FC.tideSample?'Sample tide for this demo. ':'')+'Height above mean sea level, 8 km model. Not for navigation.'}
 /* live forecast: forecast.json is rewritten hourly by server/fetch_forecast.py; the saved snapshot above is the fallback */
 function useForecast(j){const ok=j&&j.n>1&&Array.isArray(j.wind)&&Array.isArray(j.sea)&&j.wind.length&&j.sea.length&&j.wind.every(q=>q[2].length===j.n&&q[3].length===j.n)&&j.sea.every(q=>q[2].length===j.n)&&!isNaN(Date.parse(j.start));if(!ok)return;
-const wasNow=Math.abs(T-nowH())<.5||T>=END;FC=j;START=Date.parse(j.start);END=j.n-1;cache={t:-1};$('t').max=END;renderBar();if(wasNow||T>END)T=Math.max(0,Math.min(END,nowH()));
+const wasNow=Math.abs(T-nowH())<.5||T>=END;FC=j;START=Date.parse(j.start);END=j.n-1;cache={t:-1};tideKey=null;$('t').max=END;renderBar();if(wasNow||T>END)T=Math.max(0,Math.min(END,nowH()));
 const fresh=j.updated&&Date.now()-Date.parse(j.updated)<6*36e5,w=document.querySelector('.warn');if(w&&fresh)w.textContent='NOT FOR NAVIGATION. Sample places are fake and current data is not included yet. Wind and water temperature are a live forecast.';
 const n=$('fcnote');if(n&&j.updated)n.textContent=(fresh?'Updated ':'Forecast file last updated ')+new Date(j.updated).toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' NZ time.';text()}
 function loadForecast(){fetch('forecast.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(useForecast).catch(()=>{})}

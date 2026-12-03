@@ -106,5 +106,12 @@ if __name__ == "__main__":
             fc["dailyTz"], fc["daily"] = daily(wx, mr)
         except BaseException as e:
             print("weather bar skipped:", e, file=sys.stderr)
+        try:   # tide height strip (Open-Meteo marine model, about 8 km, not for navigation)
+            tm = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "sea_level_height_msl", {"cell_selection": "sea", "forecast_days": SEA_DAYS})[0]["hourly"]
+            idx = {t: i for i, t in enumerate(tm["time"])}
+            fc["tide"] = [None if (t not in idx or tm["sea_level_height_msl"][idx[t]] is None) else round(tm["sea_level_height_msl"][idx[t]], 2)
+                          for t in [x for x in w[0]["hourly"]["time"]]]
+        except BaseException as e:
+            print("tide strip skipped:", e, file=sys.stderr)
     tmp = OUT + ".tmp"; json.dump(fc, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, OUT)
     print("wrote", OUT, fc["n"], "hours,", len(fc["wind"]), "wind pts,", len(fc["sea"]), "sea pts")
