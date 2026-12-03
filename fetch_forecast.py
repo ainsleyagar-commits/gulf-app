@@ -80,8 +80,11 @@ def build(w, s):
     for d in s: g.setdefault((round(d["latitude"], 3), round(d["longitude"], 3)), []).append(d["hourly"]["sea_surface_temperature"])
     sea = [[lo, la, [round(sum(c) / len(c), 2) for c in zip(*v)]] for (la, lo), v in g.items()]
     for p in sea: p[2] += [p[2][-1]] * (len(t) - len(p[2]))   # repeat the last known value past the marine range
-    wind = [[round(d["longitude"], 3), round(d["latitude"], 3), d["hourly"]["wind_speed_10m"], d["hourly"]["wind_direction_10m"]] for d in w]
+    wind = [[round(d["longitude"], 3), round(d["latitude"], 3), d["hourly"]["wind_speed_10m"], d["hourly"]["wind_direction_10m"],
+             d["hourly"]["wind_gusts_10m"], d["hourly"]["precipitation"]] for d in w]
     sv = [x for p in wind for x in p[2]]; tv = [x for p in sea for x in p[2]]
+    gv = [x for p in wind for x in p[4]]; rv = [x for p in wind for x in p[5]]
+    assert 0 <= min(gv) and max(gv) < 150 and 0 <= min(rv) and max(rv) < 200, "gust/rain look wrong"
     assert 0 <= min(sv) and max(sv) < 120 and 0 < min(tv) and max(tv) < 35, "values look wrong"
     return {"start": t[0] + ":00Z", "n": len(t), "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "wind": wind, "sea": sea}
@@ -91,7 +94,7 @@ if __name__ == "__main__":
         w, s = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
     else:
         host = "customer-" if KEY else ""
-        w = call(f"https://{host}api.open-meteo.com", "forecast", WIND_PTS, "wind_speed_10m,wind_direction_10m", {"wind_speed_unit": "kn"})
+        w = call(f"https://{host}api.open-meteo.com", "forecast", WIND_PTS, "wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation", {"wind_speed_unit": "kn"})
         s = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "sea_surface_temperature", {"cell_selection": "sea", "forecast_days": SEA_DAYS})
     fc = build(w, s)
     if not (len(sys.argv) == 4 and sys.argv[1] == "--from-files"):

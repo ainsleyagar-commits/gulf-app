@@ -11,9 +11,9 @@ h1{font-size:20px;margin:0}
 .warn{background:var(--warn);color:var(--warnfg);padding:8px 12px;border-radius:6px;font-weight:700}
 .map{position:relative}
 canvas{display:block;width:100%;aspect-ratio:4/5;border-radius:8px;touch-action:none;background:var(--sea)}
-#info.pop{background:color-mix(in srgb,var(--panel) 50%,transparent);position:absolute;left:8px;top:8px;border-radius:16px;width:fit-content;max-width:calc(100% - 78px);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:19px;line-height:1.25;padding:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+#info.pop{background:color-mix(in srgb,var(--panel) 50%,transparent);position:absolute;left:8px;top:8px;border-radius:16px;width:fit-content;max-width:calc(100% - 78px);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:15px;line-height:1.2;padding:8px;display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;justify-content:start;gap:6px;pointer-events:none}
 .pop:empty{display:none}
-.chip{border-radius:14px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.chip{border-radius:12px;padding:6px 10px;font-weight:700;white-space:nowrap}
 .chip.cur{background:#e8f6fa;color:#073642;font-weight:600}
 .pop:empty{display:none}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
@@ -90,9 +90,9 @@ let START=Date.parse(FC.start),END=FC.n-1;const nowH=()=>(Date.now()-START)/36e5
 const hourly=(arr,i,f)=>arr[i]+(arr[Math.min(i+1,END)]-arr[i])*f;
 let cache={t:-1};
 function frame(){if(cache.t===T)return cache;const i=Math.min(END,Math.floor(T)),f=T-i,R=Math.PI/180;
-cache={t:T,w:FC.wind.map(p=>{const a=p[2][i],b=p[2][Math.min(i+1,END)],c=p[3][i]*R,d=p[3][Math.min(i+1,END)]*R;return[p[0],p[1],hourly(p[2],i,f),Math.sin(c)*(1-f)+Math.sin(d)*f,Math.cos(c)*(1-f)+Math.cos(d)*f]}),s:FC.sea.map(p=>[p[0],p[1],hourly(p[2],i,f)])};return cache}
-function near(pts,l,a){const out=[0,0,0];let sum=0;for(const p of pts){const q=1/(((p[0]-l)*k)**2+(p[1]-a)**2+.002)**1.5;sum+=q;for(let j=2;j<p.length;j++)out[j-2]+=q*p[j]}return out.map(v=>v/sum)}
-function wnd(l,a){const[kt,x,y]=near(frame().w,l,a);return{kt,dir:(Math.atan2(x,y)*180/Math.PI+360)%360}}
+cache={t:T,w:FC.wind.map(p=>{const a=p[2][i],b=p[2][Math.min(i+1,END)],c=p[3][i]*R,d=p[3][Math.min(i+1,END)]*R;return[p[0],p[1],hourly(p[2],i,f),Math.sin(c)*(1-f)+Math.sin(d)*f,Math.cos(c)*(1-f)+Math.cos(d)*f,...(p[4]?[hourly(p[4],i,f),hourly(p[5],i,f)]:[])]}),s:FC.sea.map(p=>[p[0],p[1],hourly(p[2],i,f)])};return cache}
+function near(pts,l,a){const out=[0,0,0,0,0];let sum=0;for(const p of pts){const q=1/(((p[0]-l)*k)**2+(p[1]-a)**2+.002)**1.5;sum+=q;for(let j=2;j<p.length;j++)out[j-2]+=q*p[j]}return out.map(v=>v/sum)}
+function wnd(l,a){const[kt,x,y,gu,rn]=near(frame().w,l,a);return{kt,dir:(Math.atan2(x,y)*180/Math.PI+360)%360,gust:FC.wind[0][4]?gu:null,rain:FC.wind[0][5]?rn:null}}
 const temp=(l,a)=>near(frame().s,l,a)[0];
 const TS=[[17,35,100,245],[18,120,200,255],[19.2,255,245,80],[20,255,190,0],[21,235,105,0],[22,130,45,0]];
 function wcol(v,WS=WSTOPS){let i=1;while(i<WS.length-1&&v>WS[i][0])i++;const a=WS[i-1],b=WS[i],f=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return`rgb(${[1,2,3].map(c=>Math.round(a[c]+(b[c]-a[c])*f))})`}
@@ -117,7 +117,7 @@ function text(){const d=new Date(START+T*36e5),off=T-nowH(),stale=nowH()>END;
 $('when').textContent=d.toLocaleString('en-NZ',{timeZone:'Pacific/Auckland',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(stale?'. OLD FORECAST: this snapshot has run out.':Math.abs(off)<.25?' (now)':off<0?' (earlier)':' (+'+off.toFixed(0)+' h)');$('t').value=T;
 if(!pick)return;if(pick.name){$('info').textContent=pick.name+': made-up marker. Real ActiveCaptain details would go here once access is approved.';return}
 const[u,n]=cur(pick.l,pick.a),w=wnd(pick.l,pick.a),s=Math.hypot(u,n),to=(Math.atan2(u,n)*180/Math.PI+360)%360,from=w.dir;
-$('info').innerHTML=`<span class="chip" style="background:${wcol(w.kt)};color:#041016">Wind ${fw(w.kt)} ${UW[uw][0]} ${pt(from)}</span><span class="chip" style="background:${wcol(temp(pick.l,pick.a),TS)};color:#041016">Sea ${ft(temp(pick.l,pick.a)).toFixed(1)}°${ut?"F":"C"}</span>`}
+$('info').innerHTML=`<span class="chip" style="background:${wcol(w.kt)};color:#041016">Wind ${fw(w.kt)} ${UW[uw][0]} ${pt(from)}</span><span class="chip" style="background:${w.gust==null?'#e8f6fa':wcol(w.gust)};color:#041016">Gust ${w.gust==null?'–':fw(w.gust)+' '+UW[uw][0]}</span><span class="chip" style="background:${wcol(temp(pick.l,pick.a),TS)};color:#041016">Sea ${ft(temp(pick.l,pick.a)).toFixed(1)}°${ut?"F":"C"}</span><span class="chip" style="background:#bcd9f5;color:#041016">Rain ${w.rain==null?'–':w.rain.toFixed(1)+' mm'}</span>`}
 let down,moved;
 const ptr=new Map();let pd=0;
 function zoomTo(z,mx,my){const[l,a]=inv(mx,my);v.z=Math.max(.8,Math.min(8,z));S=H/1.15*v.z;v.x=l-(mx-W/2)/S/k;v.y=a+(my-H/2)/S;parts.forEach(p=>p.tr=[])}
