@@ -25,6 +25,50 @@ SEA_PTS = [(-36.208336,174.95836),(-36.208336,175.20836),(-36.458336,174.95836),
  (-36.708336,175.20836),(-36.708336,174.87502),(-36.791668,175.20836),(-36.791668,175.29167),
  (-37.041668,175.45836),(-36.375,174.87502)]
 
+# ---- harmonic tide fit (pure Python): the tide is astronomical, so a pattern fitted to weeks of data can run on beyond the model ----
+HIST_DAYS = 30
+TIDE_SPEEDS = {"M2": 28.9841042, "S2": 30.0, "N2": 28.4397295, "K1": 15.0410686, "O1": 13.9430356, "Q1": 13.3986609, "M4": 57.9682084}   # degrees per hour
+
+def _rows(t, t0):
+    r = [1.0]
+    for sp in TIDE_SPEEDS.values():
+        a = sp * (t - t0) * 3.141592653589793 / 180
+        r += [__import__("math").cos(a), __import__("math").sin(a)]
+    return r
+
+def harmonic_fit(pairs):
+    t0 = sum(t for t, _ in pairs) / len(pairs)
+    n = 1 + 2 * len(TIDE_SPEEDS)
+    A = [[0.0] * n for _ in range(n)]; b = [0.0] * n
+    for t, v in pairs:
+        r = _rows(t, t0)
+        for i in range(n):
+            b[i] += r[i] * v
+            for k in range(n): A[i][k] += r[i] * r[k]
+    for i in range(n): A[i][i] += 1e-6   # tiny ridge so the solve stays stable
+    M = [A[i] + [b[i]] for i in range(n)]
+    for c in range(n):
+        piv = max(range(c, n), key=lambda x: abs(M[x][c])); M[c], M[piv] = M[piv], M[c]
+        for r2 in range(c + 1, n):
+            f = M[r2][c] / M[c][c]
+            for k in range(c, n + 1): M[r2][k] -= f * M[c][k]
+    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        x[i] = (M[i][n] - sum(M[i][k] * x[k] for k in range(i + 1, n))) / M[i][i]
+    return t0, x
+
+def harmonic_eval(coef, t):
+    t0, x = coef
+    return sum(a * b for a, b in zip(_rows(t, t0), x))
+
+def holdout_rms(pairs, hold_hours):
+    cut = pairs[-1][0] - hold_hours
+    tr = [p for p in pairs if p[0] <= cut]; te = [p for p in pairs if p[0] > cut]
+    assert len(tr) > 20 * 24 and len(te) > 24, "not enough tide history"
+    c = harmonic_fit(tr)
+    return (sum((harmonic_eval(c, t) - v) ** 2 for t, v in te) / len(te)) ** 0.5
+
+
 def call(base, path, pts, hourly, extra):
     q = {"latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
          "hourly": hourly, "timezone": "GMT", "past_days": PAST_DAYS, "forecast_days": FORECAST_DAYS, **extra}
@@ -107,10 +151,25 @@ if __name__ == "__main__":
         except BaseException as e:
             print("weather bar skipped:", e, file=sys.stderr)
         try:   # tide height strip (Open-Meteo marine model, about 8 km, not for navigation)
-            tm = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "sea_level_height_msl", {"cell_selection": "sea", "forecast_days": SEA_DAYS})[0]["hourly"]
+            tm = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "sea_level_height_msl", {"cell_selection": "sea", "forecast_days": SEA_DAYS, "past_days": HIST_DAYS})[0]["hourly"]
             idx = {t: i for i, t in enumerate(tm["time"])}
-            fc["tide"] = [None if (t not in idx or tm["sea_level_height_msl"][idx[t]] is None) else round(tm["sea_level_height_msl"][idx[t]], 2)
-                          for t in [x for x in w[0]["hourly"]["time"]]]
+            tt = w[0]["hourly"]["time"]
+            fc["tide"] = [None if (t not in idx or tm["sea_level_height_msl"][idx[t]] is None) else round(tm["sea_level_height_msl"][idx[t]], 2) for t in tt]
+            try:   # days beyond the model: extend with a tide pattern fitted to the model's own past and forecast
+                ep = lambda t: datetime.strptime(t, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp() / 3600
+                pairs = [(ep(t), v) for t, v in zip(tm["time"], tm["sea_level_height_msl"]) if v is not None]
+                last = pairs[-1][0]; rms = holdout_rms(pairs, 8 * 24)
+                print("tide holdout rms (m):", round(rms, 3), file=sys.stderr)
+                assert rms < 0.15, "tide pattern does not reproduce the model well enough"
+                coef = harmonic_fit(pairs)
+                first_pred = None
+                for k, t in enumerate(tt):
+                    if fc["tide"][k] is None and ep(t) > last:
+                        fc["tide"][k] = round(harmonic_eval(coef, ep(t)), 2)
+                        if first_pred is None: first_pred = k
+                if first_pred is not None: fc["tidePredFrom"] = first_pred
+            except BaseException as e:
+                print("tide extension skipped:", e, file=sys.stderr)
         except BaseException as e:
             print("tide strip skipped:", e, file=sys.stderr)
         try:   # tidal and ocean currents (Open-Meteo marine, MeteoFrance SMOC about 8 km, not for navigation)
