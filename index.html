@@ -65,7 +65,7 @@ button{font-size:16px!important;min-height:46px!important;padding:8px 18px!impor
 <div class="panel"><strong id="when"></strong>
 <div class="row"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="71" step="0.25" value="0" aria-label="Forecast time"><button id="now">Now</button></div></div>
 <div class="panel" id="tide" hidden><div class="tl" id="tidet"></div><svg id="tides" viewBox="0 0 288 84" preserveAspectRatio="none" role="img" aria-label="Tide height through the day"></svg><div class="tn" id="tiden"></div></div>
-<div class="panel" id="bite" hidden><div class="bh" id="biteh"></div><div class="bl" id="bitel"></div><div class="bl" id="biteb"></div><div class="bn">A guide for fishing, not a guarantee. It combines where the moon is, dawn and dusk, and how fast the tide is moving. Taken at the middle of the map.</div></div>
+<div class="panel" id="bite" hidden><div class="bh" id="biteh"></div><div class="bl" id="bitel"></div><div class="bl" id="biteb"></div><div class="bl" id="bitesun"></div><div class="bn">A guide for fishing, not a guarantee. It combines where the moon is, dawn and dusk, and how fast the tide is moving. Taken at the middle of the map.</div></div>
 <div class="panel" id="wxbar" hidden><div class="days" id="days"></div><div id="sched" hidden></div><div class="wxnote" id="wxnote"></div></div>
 <div class="row"><button id="bw" aria-pressed="true">💨 Wind</button><button id="bt" aria-pressed="false">🌡️ Water temp</button><button id="br" aria-pressed="false">🌧️ Rain</button><button id="bc" aria-pressed="false">🌀 Current lines</button><button id="bp" aria-pressed="true">📍 Places</button></div>
 <small>Wind and sea temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fcnote">Saved 1 Dec 2026, about 8:50 pm NZ time.</span> Changed: estimated between 16 requested points and between hours. Co-located temperature points were averaged. Local detail is not captured.</small>
@@ -202,11 +202,12 @@ function dayRate(s0){if(dayRateCache[s0]!=null&&dayRateCache.u===FC.updated)retu
 function biteAt(x,s0){const ms=START+x*36e5,A=astro(ms,v.x,v.y);const dist=Math.min(Math.abs(A.mha),180-Math.abs(A.mha));let sc=2.5*Math.max(0,1-dist/25)+1.2*Math.max(0,1-Math.abs(A.malt)/8)+1.5*Math.max(0,1-Math.abs(A.salt+1)/11)+.4*Math.abs(Math.cos(A.el*Math.PI/180));
 const m=dayRate(s0),a=tideAt(x-.5),b=tideAt(x+.5);if(m>0&&a!=null&&b!=null)sc+=1.2*Math.min(1,Math.abs(b-a)/m);return Math.max(0,Math.min(5,Math.round(sc/1.15)))}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+function sunMoon(s0){const ev={su:null,sd:null,mu:null,md:null};let pa=null;for(let k=0;k<=288;k++){const x=s0+k/12,A=astro(START+x*36e5,v.x,v.y);if(pa){if(pa.salt<-.833&&A.salt>=-.833&&ev.su==null)ev.su=x;if(pa.salt>=-.833&&A.salt<-.833&&ev.sd==null)ev.sd=x;if(pa.malt<.125&&A.malt>=.125&&ev.mu==null)ev.mu=x;if(pa.malt>=.125&&A.malt<.125&&ev.md==null)ev.md=x}pa=A}return ev}
 let biteKey=null;
 function renderBite(){const el=$('bite');if(!FC.wind){el.hidden=true;return}const i=Math.floor(T),s0=i-(+NZH.format(new Date(START+i*36e5))),key=s0+'|'+Math.floor(T*2)+'|'+Math.round(v.x*10)+'|'+Math.round(v.y*10)+'|'+FC.updated;if(key===biteKey)return;biteKey=key;el.hidden=false;
 const A=astro(START+T*36e5,v.x,v.y),mi=Math.round(A.el/45)%8,now=biteAt(T,s0),fmt=x=>new Date(START+x*36e5).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',hour:'numeric',minute:'2-digit'}).replace(' ','').toLowerCase();
 const sm=[];for(let h=0;h<48;h++)sm.push(biteAt(s0+h/2,s0));let thr=Math.max(3,Math.min(4,Math.max(...sm)));const runs=[];let st=null;for(let h=0;h<=48;h++){const ok=h<48&&sm[h]>=thr;if(ok&&st==null)st=h;if(!ok&&st!=null){runs.push([st,h]);st=null}}
-$('biteh').textContent=MOONS[mi]+' · '+Math.round(A.ill*100)+'% lit';
+{const e=sunMoon(s0),t=x=>x==null?'none':fmt(x);$('bitesun').innerHTML=`🌅 Sun up <b>${t(e.su)}</b> · 🌇 Sun down <b>${t(e.sd)}</b><br>🌙 Moon up <b>${t(e.mu)}</b> · down <b>${t(e.md)}</b>`}$('biteh').textContent=MOONS[mi]+' · '+Math.round(A.ill*100)+'% lit';
 $('bitel').innerHTML=`Bite now: <span class="st">${stars(now)}</span> ${BL[now]}`;
 $('biteb').innerHTML=runs.length?`Best times this day: `+runs.map(r=>`<b>${fmt(s0+r[0]/2)} to ${fmt(s0+r[1]/2)}</b>`).join(', '):'No strong bite times this day.'}
 function tideAt(x){const d=FC.tide;if(!d)return null;const a=Math.floor(x),f=x-a,u=d[a],v=d[a+1];return u==null?null:(v==null?u:u+(v-u)*f)}
