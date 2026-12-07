@@ -108,6 +108,23 @@ def daily(pts_w, pts_m):
                      "period": pick(m, "wave_period_max", j) if j is not None else None})
     return tz, rows
 
+def linz_tide_strip(tt, path):
+    """Hourly tide height (m above mean sea level) from LINZ high and low water predictions for Omaha Bridge, joined with a cosine curve.
+    Source: Toitu Te Whenua Land Information New Zealand, CC BY 4.0. Returns None for hours outside the table."""
+    import json, bisect, math
+    d = json.load(open(path))
+    ex = [(datetime.strptime(t, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc).timestamp(), h) for t, h in zip(d["times"], d["h"])]
+    xs = [e[0] for e in ex]; out = []
+    for t in tt:
+        x = datetime.strptime(t, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp()
+        i = bisect.bisect_right(xs, x) - 1
+        if i < 0 or i + 1 >= len(ex): out.append(None); continue
+        (x0, h0), (x1, h1) = ex[i], ex[i + 1]
+        assert 3 * 3600 < x1 - x0 < 9.5 * 3600, "tide table gap"
+        out.append(round(h0 + (h1 - h0) * (1 - math.cos(math.pi * (x - x0) / (x1 - x0))) / 2 - d["msl"], 2))
+    return out
+
+
 def build(w, s):
     t = w[0]["hourly"]["time"]
     for d in w:
@@ -150,7 +167,15 @@ if __name__ == "__main__":
             fc["dailyTz"], fc["daily"] = daily(wx, mr)
         except BaseException as e:
             print("weather bar skipped:", e, file=sys.stderr)
+        try:   # official LINZ predictions first (Omaha Bridge, 2026 and 2027)
+            import os
+            lt = linz_tide_strip(w[0]["hourly"]["time"], os.path.join(os.path.dirname(os.path.abspath(__file__)), "omaha_bridge_tides.json"))
+            if sum(v is not None for v in lt) > 0.9 * len(lt):
+                fc["tide"] = lt; fc["tideSrc"] = "LINZ Omaha Bridge"
+        except BaseException as e:
+            print("LINZ tide table skipped:", e, file=sys.stderr)
         try:   # tide height strip (Open-Meteo marine model, about 8 km, not for navigation)
+            if "tideSrc" in fc: raise StopIteration
             tm = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "sea_level_height_msl", {"cell_selection": "sea", "forecast_days": SEA_DAYS, "past_days": HIST_DAYS})[0]["hourly"]
             idx = {t: i for i, t in enumerate(tm["time"])}
             tt = w[0]["hourly"]["time"]
@@ -171,7 +196,7 @@ if __name__ == "__main__":
             except BaseException as e:
                 print("tide extension skipped:", e, file=sys.stderr)
         except BaseException as e:
-            print("tide strip skipped:", e, file=sys.stderr)
+            if not isinstance(e, StopIteration): print("tide strip skipped:", e, file=sys.stderr)
         try:   # tidal and ocean currents (Open-Meteo marine, MeteoFrance SMOC about 8 km, not for navigation)
             cm = call(f"https://{host}marine-api.open-meteo.com", "marine", SEA_PTS, "ocean_current_velocity,ocean_current_direction", {"cell_selection": "sea", "forecast_days": SEA_DAYS})
             tt = w[0]["hourly"]["time"]; seen = {}; cur = []
