@@ -174,6 +174,13 @@ if __name__ == "__main__":
                 fc["tide"] = lt; fc["tideSrc"] = "LINZ Omaha Bridge"
         except BaseException as e:
             print("LINZ tide table skipped:", e, file=sys.stderr)
+        try:   # Manukau Harbour entrance tide: LINZ Onehunga predictions shifted to Paratutae Island with the Nautical Almanac secondary-port offsets
+            import os
+            lt2 = linz_tide_strip(w[0]["hourly"]["time"], os.path.join(os.path.dirname(os.path.abspath(__file__)), "manukau_entrance_tides.json"))
+            if sum(v is not None for v in lt2) > 0.9 * len(lt2):
+                fc["tide2"] = lt2; fc["tide2Src"] = "LINZ Onehunga, shifted to Paratutae Island"
+        except BaseException as e:
+            print("Manukau tide table skipped:", e, file=sys.stderr)
         try:   # tide height strip (Open-Meteo marine model, about 8 km, not for navigation)
             if "tideSrc" in fc: raise StopIteration
             tm = call(f"https://{host}marine-api.open-meteo.com", "marine", [CENTRE], "sea_level_height_msl", {"cell_selection": "sea", "forecast_days": SEA_DAYS, "past_days": HIST_DAYS})[0]["hourly"]
