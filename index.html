@@ -165,7 +165,7 @@ tog('play',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';re
 /* wind and temperature both fill the sea, so only one shows at a time */
 function layers(){if(wind||heat||rain)curOn=false;$('bc').setAttribute('aria-pressed',curOn);$('cspkey').hidden=!curOn;$('wip').hidden=!curOn;$('curkey').hidden=!wind;if(!wind)parts.forEach(p=>p.tr=[]);$('windkey').hidden=!wind;$('tempkey').hidden=!heat;$('rainkey').hidden=!rain;for(const[id,n,on]of[['bw','Wind',wind],['bt','Water temp',heat],['br','Rain',rain]]){label(id,n,on);$(id).setAttribute('aria-pressed',on)}text()}
 $('bw').onclick=()=>{wind=!wind;if(wind)heat=rain=false;layers()};$('bt').onclick=()=>{heat=!heat;if(heat)wind=rain=false;layers()};$('br').onclick=()=>{rain=!rain;if(rain)wind=heat=false;layers()};$('bc').onclick=()=>{curOn=!curOn;if(curOn)wind=heat=rain=false;cparts.forEach(p=>p.tr=[]);layers();text()};/* current lines: no data yet, button does nothing for now */tog('bp',()=>show=!show);
-const PLAYSPEED=.9;/* hours of forecast per second of play; was 1 */
+const PLAYSPEED=.54;/* hours of forecast per second of play; was 1 */
 let last=0,dt=1;function loop(ts){dt=last?Math.min(ts-last,50)/16.7:1;if(playing){T=(T+Math.min(ts-last,100)/1000*PLAYSPEED)%END;text()}last=ts;draw();requestAnimationFrame(loop)}
 new ResizeObserver(size).observe(cv);size();
 seaImg.src=MAP.sea;landImg.src=MAP.land;
